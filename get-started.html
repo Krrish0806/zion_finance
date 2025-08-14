@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Entry - Get Started</title>
+    <link rel="stylesheet" href="get-started.css">
+</head>
+<body>
+    <div class="container">
+        <a href="cover.html" style="text-decoration: none;">
+            <button style="margin-bottom: 15px;">← Back to Cover</button>
+        </a>
+
+        <h1>Add Your Products</h1>
+        <p>Enter product names and prices to get started.</p>
+
+        <form id="productForm">
+            <div class="form-group">
+                <label for="productName">Product Name</label>
+                <input type="text" id="productName" name="name" placeholder="e.g. Shoes" required>
+            </div>
+
+            <div class="form-group">
+                <label for="productPrice">Selling Price (₹)</label>
+                <input type="number" id="productPrice" name="selling_price" placeholder="e.g. 1200" required>
+            </div>
+
+            <div class="form-group">
+                <label for="productUnitsSold">Units sold (monthly)</label>
+                <input type="number" id="productUnitsSold" name="units_sold" placeholder="e.g. 200" required>
+            </div>
+
+            <div class="form-group">
+                <label for="productManufacturePrice">Manufacturing Price (₹)</label>
+                <input type="number" id="productManufacturePrice" name="manufacturing_price" placeholder="e.g. 800" required>
+            </div>
+
+            <div class="form-group">
+                <label for="productUnitsManufactured">Units manufactured (monthly)</label>
+                <input type="number" id="productUnitsManufactured" name="units_manufactured" placeholder="e.g. 250" required>
+            </div>
+
+            <button type="button" id="addProductBtn">Add Product</button>
+            <button type="button" id="nextBtn">Next</button>
+        </form>
+
+        <h2>Product List</h2>
+        <table id="productTable">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Selling Price (₹)</th>
+                    <th>Units sold (monthly)</th>
+                    <th>Manufacturing Price (₹)</th>
+                    <th>Units manufactured (monthly)</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        const addProductBtn = document.getElementById("addProductBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const tableBody = document.querySelector("#productTable tbody");
+        const products = JSON.parse(localStorage.getItem("products")) || [];
+
+
+        addProductBtn.addEventListener("click", function() {
+            const name = document.getElementById("productName").value.trim();
+            const price = document.getElementById("productPrice").value.trim();
+            const unitsSold = document.getElementById("productUnitsSold").value.trim();
+            const manufacturePrice = document.getElementById("productManufacturePrice").value.trim();
+            const unitsManufactured = document.getElementById("productUnitsManufactured").value.trim();
+
+            if (name && price && unitsSold && manufacturePrice && unitsManufactured) {
+                // Add to table instantly
+                const product = {
+            name,
+            selling_price: parseFloat(price),
+            units_sold: parseInt(unitsSold),
+            manufacturing_price: parseFloat(manufacturePrice),
+            units_manufactured: parseInt(unitsManufactured)
+        };
+
+        products.push(product);
+        localStorage.setItem("products", JSON.stringify(products)); // save to localStorage
+
+
+
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${name}</td>
+                    <td>₹${price}</td>
+                    <td>${unitsSold}</td>
+                    <td>₹${manufacturePrice}</td>
+                    <td>${unitsManufactured}</td>
+                `;
+                tableBody.appendChild(row);
+
+                // Send to backend via AJAX
+                fetch("/add_product", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: name,
+                        selling_price: price,
+                        units_sold: unitsSold,
+                        manufacturing_price: manufacturePrice,
+                        units_manufactured: unitsManufactured
+                    })
+                })
+                .then(response => response.text())
+                .then(data => console.log(data))
+                .catch(error => console.error(error));
+
+                // Reset form
+                document.getElementById("productForm").reset();
+            } else {
+                alert("Please fill out all fields.");
+            }
+        });
+
+        document.getElementById("nextBtn").addEventListener("click", () => {
+            window.location.href = "assistant.html";
+        });
+    </script>
+</body>
+</html>

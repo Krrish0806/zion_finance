@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Financial Analyst</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #0f1a2b;
+        color: white;
+        margin: 0;
+        padding: 0;
+    }
+    header {
+        text-align: center;
+        padding: 20px;
+    }
+    nav {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-bottom: 20px;
+    }
+    nav a {
+        text-decoration: none;
+        color: white;
+        font-weight: bold;
+    }
+    nav a:hover {
+        color: #4db8ff;
+    }
+    .dashboard {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        padding: 20px;
+    }
+    .card {
+        background-color: #132338;
+        padding: 20px;
+        border-radius: 10px;
+    }
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+    .kpi {
+        background-color: #16324f;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .kpi h3 {
+        margin: 5px 0;
+    }
+    canvas {
+        background-color: #1f3553;
+        border-radius: 8px;
+        padding: 10px;
+    }
+    .row {
+        grid-column: span 2;
+        display: flex;
+        gap: 20px;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Final Analysis</h1>
+</header>
+
+<nav>
+    <a href="cover.html">Dashboard</a>
+    
+</nav>
+
+<div class="dashboard">
+    <div class="card">
+        <h2>Key Performance Indicators</h2>
+        <div class="kpi-grid">
+            <div class="kpi">
+                <h3>Total Revenue</h3>
+                <p id="totalRevenue">₹0</p>
+            </div>
+            <div class="kpi">
+                <h3>Net Profit</h3>
+                <p id="totalProfit">₹0</p>
+            </div>
+            <div class="kpi">
+                <h3>Gross Margin</h3>
+                <p id="totalMargin">0%</p>
+            </div>
+            <div class="kpi">
+                <h3>Return on Investment</h3>
+                <p id="roi">0%</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Revenue Share Per Product</h2>
+        <canvas id="revenuePieChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Revenue Over Time (Monthly)</h2>
+        <canvas id="revenueLineChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Forecast</h2>
+        <canvas id="forecastChart"></canvas>
+        <p>The forecast predicts a 5% increase per month for the next 4 months.</p>
+    </div>
+</div>
+
+<script>
+    // Fetch products from localStorage
+    const products = JSON.parse(localStorage.getItem("products")) || [];
+
+    let totalRevenue = 0;
+    let totalCost = 0;
+
+    const productNames = [];
+    const productRevenue = [];
+    const revenueOverTime = []; // Simulated monthly revenue
+    const forecastRevenue = [];
+
+    products.forEach(p => {
+        const revenue = p.selling_price * p.units_sold;
+        const cost = p.manufacturing_price * p.units_manufactured;
+        totalRevenue += revenue;
+        totalCost += cost;
+
+        productNames.push(p.name);
+        productRevenue.push(revenue);
+
+        // Simulate revenue over past 6 months
+        for(let i=0;i<6;i++){
+            revenueOverTime[i] = (revenueOverTime[i] || 0) + revenue * (0.8 + Math.random()*0.4); // random variation 80%-120%
+        }
+
+        // Forecast: 5% increase for next 4 months based on current revenue
+        for(let i=0;i<4;i++){
+            forecastRevenue[i] = (forecastRevenue[i] || totalRevenue) * Math.pow(1.05, i+1);
+        }
+    });
+
+    const netProfit = totalRevenue - totalCost;
+    const grossMargin = totalRevenue ? ((netProfit / totalRevenue) * 100).toFixed(2) : 0;
+    const roi = totalCost ? ((netProfit / totalCost) * 100).toFixed(2) : 0;
+
+    document.getElementById("totalRevenue").innerText = `₹${totalRevenue.toLocaleString()}`;
+    document.getElementById("totalProfit").innerText = `₹${netProfit.toLocaleString()}`;
+    document.getElementById("totalMargin").innerText = `${grossMargin}%`;
+    document.getElementById("roi").innerText = `${roi}%`;
+
+    // Pie Chart for revenue share
+    const pieCtx = document.getElementById('revenuePieChart').getContext('2d');
+    new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+            labels: productNames,
+            datasets: [{
+                data: productRevenue,
+                backgroundColor: ['#4db8ff','#ff6384','#36a2eb','#ffcd56','#4bc0c0','#9966ff','#ff9f40'],
+            }]
+        },
+        options: {
+            plugins: { legend: { labels: { color: 'white' } } }
+        }
+    });
+
+    // Line Chart for revenue over time
+    const lineCtx = document.getElementById('revenueLineChart').getContext('2d');
+    new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            labels: ['Month 1','Month 2','Month 3','Month 4','Month 5','Month 6'],
+            datasets: [{
+                label: 'Revenue',
+                data: revenueOverTime.map(r => Math.round(r)),
+                backgroundColor: 'rgba(77,184,255,0.3)',
+                borderColor: '#4db8ff',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { labels: { color: 'white' } } } }
+    });
+
+    // Forecast Chart
+    const forecastCtx = document.getElementById('forecastChart').getContext('2d');
+    new Chart(forecastCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Next Month 1','Next Month 2','Next Month 3','Next Month 4'],
+            datasets: [{
+                label: 'Forecast Revenue',
+                data: forecastRevenue.map(r => Math.round(r)),
+                backgroundColor: '#36a2eb'
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { labels: { color: 'white' } } } }
+    });
+
+</script>
+</body>
+</html>
